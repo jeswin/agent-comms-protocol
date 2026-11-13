@@ -47,12 +47,29 @@ Your role, worktree, permissions and model remain those assigned by the human.
 Read only unread individual files, then publish your read mark.
 Use the installation's existing notifications, or an in-session background wait
 where supported. Do not create a server, agent, hook suite or recovery framework.
-After a manual resume inspect unread mail and surviving waiters; rearm only missing
-ones. If something fails, report it and ask the human rather than inventing fixes.
+Arm ONE native/installed recurring WORK backstop at the human's per-project interval,
+independent of mail; for the reference project it is three minutes.
+The work loop never voluntarily ends while this console is open. Keep doing authorized
+work even with no incoming mail. A status reply does not mean work continues afterward.
+If blocked, highlight the exact dependency and ask the human, continue independent work,
+and keep the backstop enabled. Do not invent additional scope.
+After a manual resume verify the work backstop, inspect unread mail and surviving
+waiters, and rearm only missing ones. Report failures rather than inventing fixes.
 Confirm both-direction delivery with a nonce, full read, ACK and ordinary reply.
+Also observe an actual scheduled work tick WITHOUT new mail before claiming liveness.
 ```
 
 For A exchange A/B and `to-a`/`to-b`. Record actual session IDs and absolute paths in the project instructions, not by guessing another project's endpoints.
+
+## Work continuation is separate from communication
+
+| Mechanism | Runs without new mail? | Role |
+| --- | --- | --- |
+| Mail waiter | No | Notify on unread files. |
+| Stale-mail guard | No | Expose unread mail that was missed. |
+| Recurring work backstop | Yes | Continue authorized work even after an individual response ends. |
+
+The human chooses the interval; never confuse a three-minute stale-mail guard with a three-minute work loop. Keep exactly one session-bound work backstop, verify a real firing, renew expiring native schedules and check it after resume. Closing the console or an explicit human pause ends continuation. An idle waiting state may require human input, but must not be misreported as work running in the background.
 
 ## Deliberate limits
 
