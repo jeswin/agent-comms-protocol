@@ -2,6 +2,12 @@
 
 Two agents exchange individual Markdown files. Either can be Codex or Claude. The human starts both manually. There is **no server, WebSocket, MCP, broker, database or automatic agent restarter** in this repository. If delivery fails, report it and let the human intervene.
 
+## What this package does and does not set up
+
+`mailbox.mjs` stores messages, read marks and optional polling waits. It does **not** install a session notification integration or a recurring work timer. Running `init`, starting `wait`, or passing this package's tests does not make either agent continuously available.
+
+Before claiming readiness, follow [Session setup](SESSION-SETUP.md) for **each participant separately**. Record the actual client/session, notification mechanism, independent work timer and observed delivery. One participant's working scheduler does not cover the other. Paths, console identities and endpoints must belong to this project and its exact live conversations; never copy another project's configuration.
+
 ## Continuous-agent rule: the work loop never voluntarily ends
 
 While its console is open, a continuous agent keeps doing authorized work. A status reply, a quiet mailbox or a finished subtask does not end that responsibility. If genuinely blocked, highlight the exact dependency and ask the human; continue independent work and remain available. Do not invent new scope simply to stay busy.
@@ -22,6 +28,8 @@ Keep the work loop enabled until the human closes the console or explicitly paus
 For Claude Code, ask the session to create ONE recurring native scheduled prompt (for three minutes, `*/3 * * * *`), list it and report its actual task ID. Claude confirmed that this mechanism exists; the reference session armed one after direct human confirmation. It runs when the session is idle, including after a final reply; it does not interrupt running tools. The reported scheduler can run late, so three minutes is nominal, not a hard delivery deadline. It costs about 20 model turns/hour. Recurring tasks expire after seven days: check and renew before expiry rather than allowing the loop to disappear.
 
 For Codex, enable the existing installation's continuation timer for the exact manually started session, independently of mail detection. Bind it to the live console so closing that console ends continuation; it must not cold-resume or create another AI session. This package does not implement a replacement timer. If no working native/installed mechanism is available, report **"continuous-work backstop NOT armed"** and request human setup; do not pretend a polling mailbox provides it.
+
+There is no universal Codex timer command in this package. Identify the actual installed mechanism and its configuration before starting it. If an existing integration is configured for another project or session, it is not ready for this one. Configure a separate instance only when that integration supports the required binding; do not guess an endpoint, repurpose the other participant's timer, or write a new transport to satisfy this instruction. See the client-specific setup and failure reporting in [Session setup](SESSION-SETUP.md).
 
 **Verify before claiming continuous operation:** record the real task/timer and next scheduled firing, then observe a real work-continuation input with no new mail. A PID, an intended schedule or a mail-arrival alert is not that proof. Check the backstop after manual resume, client updates or failures, and renew expiring schedules. If the backstop itself fails, report it to the human; never silently claim background work continues after ending a turn.
 
@@ -121,6 +129,7 @@ After resume: verify or rearm the independent work backstop, read the mark, list
 | --- | --- |
 | `scripts/mailbox.mjs` | The one shared implementation of file operations and optional polling wait. |
 | `PROTOCOL.md` | Message format, authority, token-safe reading and manual-start prompt. |
+| `SESSION-SETUP.md` | Per-participant installation requirements, live-session binding and end-to-end readiness checks. |
 | `test/mailbox.test.mjs` | Small filesystem/CLI checks; no AI sessions or networking. |
 
 Any existing systemd/launchd watcher belongs to the installation, not this package. systemd may keep an existing helper alive; new files cause its alerts. No service units, hooks, new servers or supervisor framework are installed here.

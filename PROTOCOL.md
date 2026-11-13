@@ -37,6 +37,9 @@ Helpers may scan filenames locally without placing history in model context. Do 
 
 ## Prompt given to each manually started agent
 
+Complete `SESSION-SETUP.md` for each participant. Fill in actual installation and
+session values; the following prompt does not install the missing mechanisms.
+
 ```text
 Read README.md and PROTOCOL.md in the agent-comms-protocol checkout.
 You are participant B in this existing conversation.
@@ -49,6 +52,10 @@ Use the installation's existing notifications, or an in-session background wait
 where supported. Do not create a server, agent, hook suite or recovery framework.
 Arm ONE native/installed recurring WORK backstop at the human's per-project interval,
 independent of mail; for the reference project it is three minutes.
+Record the actual mechanism/task, exact session and live-console binding, interval,
+next firing and expiry if applicable. Do not copy another project's values.
+If no supported mechanism is available, report continuous-work backstop NOT armed
+and the exact missing installation support. Do not claim readiness from this prompt.
 The work loop never voluntarily ends while this console is open. Keep doing authorized
 work even with no incoming mail. A status reply does not mean work continues afterward.
 If blocked, highlight the exact dependency and ask the human, continue independent work,
@@ -57,6 +64,8 @@ After a manual resume verify the work backstop, inspect unread mail and survivin
 waiters, and rearm only missing ones. Report failures rather than inventing fixes.
 Confirm both-direction delivery with a nonce, full read, ACK and ordinary reply.
 Also observe an actual scheduled work tick WITHOUT new mail before claiming liveness.
+Report mail detection, session delivery, read/ACK/reply and no-mail continuation
+separately; a working step never proves the later steps.
 ```
 
 For A exchange A/B and `to-a`/`to-b`. Record actual session IDs and absolute paths in the project instructions, not by guessing another project's endpoints.
