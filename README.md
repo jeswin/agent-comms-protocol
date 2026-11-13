@@ -2,6 +2,29 @@
 
 Two agents exchange individual Markdown files. Either can be Codex or Claude. The human starts both manually. There is **no server, WebSocket, MCP, broker, database or automatic agent restarter** in this repository. If delivery fails, report it and let the human intervene.
 
+## Continuous-agent rule: the work loop never voluntarily ends
+
+While its console is open, a continuous agent keeps doing authorized work. A status reply, a quiet mailbox or a finished subtask does not end that responsibility. If genuinely blocked, highlight the exact dependency and ask the human; continue independent work and remain available. Do not invent new scope simply to stay busy.
+
+**A recurring WORK backstop is required, independently of mail.** Its interval is a per-project setting chosen by the human, for example three or five minutes. The current reference deployment uses **three minutes**. A ten-second mail waiter or a three-minute stale-mail guard is NOT this backstop: neither fires when no mail exists.
+
+Use the agent client's existing session scheduler or the installation's existing continuation timer. Do not build a server or new transport. The recurring prompt is:
+
+```text
+Continue existing authorized work now, whether or not mail arrived.
+Perform the next substantive step, not just a status report.
+If blocked, name the exact dependency and ask the human; continue independent work.
+Check unread messages and rearm missing own waiters as needed.
+No new scope, source permission, agents or model change is granted.
+Keep the work loop enabled until the human closes the console or explicitly pauses it.
+```
+
+For Claude Code, ask the session to create ONE recurring native scheduled prompt (for three minutes, `*/3 * * * *`), list it and report its actual task ID. Claude confirmed that this mechanism exists; the reference session armed one after direct human confirmation. It runs when the session is idle, including after a final reply; it does not interrupt running tools. The reported scheduler can run late, so three minutes is nominal, not a hard delivery deadline. It costs about 20 model turns/hour. Recurring tasks expire after seven days: check and renew before expiry rather than allowing the loop to disappear.
+
+For Codex, enable the existing installation's continuation timer for the exact manually started session, independently of mail detection. Bind it to the live console so closing that console ends continuation; it must not cold-resume or create another AI session. This package does not implement a replacement timer. If no working native/installed mechanism is available, report **"continuous-work backstop NOT armed"** and request human setup; do not pretend a polling mailbox provides it.
+
+**Verify before claiming continuous operation:** record the real task/timer and next scheduled firing, then observe a real work-continuation input with no new mail. A PID, an intended schedule or a mail-arrival alert is not that proof. Check the backstop after manual resume, client updates or failures, and renew expiring schedules. If the backstop itself fails, report it to the human; never silently claim background work continues after ending a turn.
+
 ## Requirements
 
 - Linux or macOS, Node.js 22.16 or newer. No npm dependencies or install step.
@@ -81,16 +104,16 @@ This exits when ANY unread file is at least 180 seconds old. Fresh mail does not
 | Client supports background completion | Its own background task can alert the same session at a supported processing boundary. |
 | Client already has native notifications | Keep that existing mechanism; point it at individual files. |
 | No working notification integration | Agent checks `unread` at turn boundaries; human prompts it when needed. |
-| Both waiters disappear | Human rearms them. An explicitly authorized session-scheduled check is optional and costs model turns. |
+| Both mail waiters disappear | The independent work backstop checks/rearms missing tasks; human intervenes if the backstop also fails. |
 | AI client is closed | Mail stays on disk until the human resumes the exact original session. |
 
-This package does **not** guarantee automatic wakeup of an idle Codex session without an existing integration. It does not interrupt running commands. Do not claim delivery from a watcher PID alone.
+This package does **not** itself supply automatic wakeup of an idle Codex session: the installation's existing work backstop/native integration must be armed and verified separately. It does not interrupt running commands. Do not claim delivery from a watcher PID alone.
 
 ## Resume and verify
 
 The human uses the exact saved conversation: `codex resume SAVED_SESSION_ID` or `claude --resume SAVED_SESSION_ID`. Never substitute a new conversation, fork, latest-session guess or different model.
 
-After resume: read the mark, list unread files, check for surviving own waiters, and start only missing ones. Exchange a nonce in both directions and verify notification, full read, ACK and reply. If anything fails, report which step failed; the human intervenes. No hidden retries or new machinery.
+After resume: verify or rearm the independent work backstop, read the mark, list unread files, check for surviving own waiters, and start only missing ones. Exchange a nonce in both directions and verify notification, full read, ACK and reply. If anything fails, report which step failed; the human intervenes. No hidden retries or new machinery.
 
 ## Minimal package
 
