@@ -1,2 +1,103 @@
-# agent-comms-protocol
-Cross Agent Simple Comms
+# Simple file-based agent communications
+
+Two agents exchange individual Markdown files. Either can be Codex or Claude. The human starts both manually. There is **no server, WebSocket, MCP, broker, database or automatic agent restarter** in this repository. If delivery fails, report it and let the human intervene.
+
+## Requirements
+
+- Linux or macOS, Node.js 22.16 or newer. No npm dependencies or install step.
+- A local directory accessible to both sessions under the same trusted OS account.
+- A filesystem supporting hard links and atomic rename, such as ext4 or APFS. Do not assume exFAT, NFS, SMB or FUSE works identically.
+
+Linux checks are run before handoff. macOS portability is designed in; macOS testing is not claimed.
+
+## Files and ownership
+
+```text
+agent-mail/
+  to-a/B-1.md       B's message to A
+  to-b/A-1.md       A's message to B
+  READ-A           written only by B: last A message fully read
+  READ-B           written only by A: last B message fully read
+```
+
+One sender per direction; publish in increasing numeric order. One reader owns each read mark. Each participant keeps its own worktree, permissions and existing conversation.
+
+## Set up
+
+From this checkout:
+
+```bash
+node --version
+npm test
+MAIL_ROOT="$HOME/agent-mail"
+node scripts/mailbox.mjs init "$MAIL_ROOT"
+```
+
+`init` creates two directories and two zero read marks; it never resets an existing mark. The human starts A and B normally and gives each the prompt in `PROTOCOL.md`, filled in with absolute paths, role and existing session ID.
+
+## Send and read
+
+A puts a short request in a body file, for example `Please review /shared/example-project/parser.md. Do not change source.` Then:
+
+```bash
+node scripts/mailbox.mjs next "$MAIL_ROOT/to-b" A
+node scripts/mailbox.mjs send "$MAIL_ROOT/to-b" A-1 "Review parser" "$HOME/request.txt"
+```
+
+`next` prints only the next ID. There is one sender, so do not publish concurrently between `next` and `send`. `send` refuses reused/backwards numbers and existing files.
+
+B receives with:
+
+```bash
+node scripts/mailbox.mjs unread "$MAIL_ROOT/to-b" "$MAIL_ROOT/READ-A" A
+node scripts/mailbox.mjs read "$MAIL_ROOT/to-b" A-1
+node scripts/mailbox.mjs ack "$MAIL_ROOT/READ-A" A-1
+```
+
+B replies to `to-a` with prefix B; A reads it and updates `READ-B`. An ACK means **read**, not approved or completed.
+
+## Notifications while working
+
+Keep an existing working notification mechanism if your installation already has one. The scripts do not introduce a replacement transport.
+
+For a client that notifies its own session when a background task finishes, start this command **through that session's background-task tool**, not another terminal:
+
+```bash
+node /absolute/agent-comms-protocol/scripts/mailbox.mjs wait /absolute/agent-mail/to-b /absolute/agent-mail/READ-A A 10
+```
+
+It polls files every ten seconds, exits only when unread mail exists, and is otherwise silent. The client—not this script—delivers the task-completion notification. This is the chosen Claude Code mechanism. After handling a notification, rearm the exited waiter; do not duplicate a surviving one.
+
+An optional second background task catches older missed mail:
+
+```bash
+node /absolute/agent-comms-protocol/scripts/mailbox.mjs wait /absolute/agent-mail/to-b /absolute/agent-mail/READ-A A 180 180
+```
+
+This exits when ANY unread file is at least 180 seconds old. Fresh mail does not hide an older unread file. Rearming is the agent's responsibility, not an automatic recovery service. Do not blindly rearm into a loop on already reported invalid mail; ask the human to resolve it.
+
+| Situation | Behavior |
+| --- | --- |
+| Client supports background completion | Its own background task can alert the same session at a supported processing boundary. |
+| Client already has native notifications | Keep that existing mechanism; point it at individual files. |
+| No working notification integration | Agent checks `unread` at turn boundaries; human prompts it when needed. |
+| Both waiters disappear | Human rearms them. An explicitly authorized session-scheduled check is optional and costs model turns. |
+| AI client is closed | Mail stays on disk until the human resumes the exact original session. |
+
+This package does **not** guarantee automatic wakeup of an idle Codex session without an existing integration. It does not interrupt running commands. Do not claim delivery from a watcher PID alone.
+
+## Resume and verify
+
+The human uses the exact saved conversation: `codex resume SAVED_SESSION_ID` or `claude --resume SAVED_SESSION_ID`. Never substitute a new conversation, fork, latest-session guess or different model.
+
+After resume: read the mark, list unread files, check for surviving own waiters, and start only missing ones. Exchange a nonce in both directions and verify notification, full read, ACK and reply. If anything fails, report which step failed; the human intervenes. No hidden retries or new machinery.
+
+## Minimal package
+
+| File | Purpose |
+| --- | --- |
+| `scripts/mailbox.mjs` | The one shared implementation of file operations and optional polling wait. |
+| `PROTOCOL.md` | Message format, authority, token-safe reading and manual-start prompt. |
+| `test/mailbox.test.mjs` | Small filesystem/CLI checks; no AI sessions or networking. |
+
+Any existing systemd/launchd watcher belongs to the installation, not this package. systemd may keep an existing helper alive; new files cause its alerts. No service units, hooks, new servers or supervisor framework are installed here.
